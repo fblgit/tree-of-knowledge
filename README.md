@@ -99,6 +99,30 @@ Later work that addresses the same questions with actual evaluation:
 12. Sun et al., *Think-on-Graph: Deep and Responsible Reasoning of Large Language Model on Knowledge Graph*, ICLR 2024. [arXiv:2307.07697](https://arxiv.org/abs/2307.07697).
 13. Edge et al., *From Local to Global: A Graph RAG Approach to Query-Focused Summarization*. [arXiv:2404.16130](https://arxiv.org/abs/2404.16130). Uses a language model to extract an entity graph from text and summarises it hierarchically.
 
+### Timeline
+
+Dates are the first arXiv submission (v1) of each paper and the commit dates of this repository.
+
+| Date | Event |
+|---|---|
+| 2023-05-15 | Symbol tuning [1] |
+| 2023-05-17 | Tree of Thoughts [2]; Chain-of-Symbol [6] |
+| 2023-05-18 | LIMA [5] |
+| **2023-05-20** | **ToK: first release** |
+| **2023-05-21** | **ToK: seed set and first 3,000 entries** |
+| 2023-05-21 | PRODIGY [4] |
+| 2023-05-22 | Chain-of-Knowledge [3] |
+| **2023-05-22** | **ToK: second generation and code mixture** |
+| 2023-07-15 | Think-on-Graph [12] |
+| 2023-08-18 | Graph of Thoughts [11] |
+| 2023-10-09 | LLMLingua [9] |
+| 2023-11-15 | Symbol-LLM [7] |
+| 2024-04-24 | GraphRAG [13] |
+| 2024-05-28 | Symbolic Chain-of-Thought [8] |
+| 2025-02-25 | Chain of Draft [10] |
+
+Chain-of-Symbol [6] is concurrent work, submitted three days before the first ToK release. The other entries under "later work" follow ToK by two to twenty-one months. They are independent of this repository and use different notations and tasks; the timeline establishes ordering, not influence or validation.
+
 ## Limitations
 
 - Model-generated content with no factual verification.
