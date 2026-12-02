@@ -108,7 +108,7 @@ Dates are the first arXiv submission (v1) of each paper and the commit dates of 
 | 2023-05-15 | Symbol tuning [1] |
 | 2023-05-17 | Tree of Thoughts [2]; Chain-of-Symbol [6] |
 | 2023-05-18 | LIMA [5] |
-| **2023-05-20** | **ToK: first release** |
+| **2023-05-20** | **ToK: first commit (README with the notation and examples)** |
 | **2023-05-21** | **ToK: seed set and first 3,000 entries** |
 | 2023-05-21 | PRODIGY [4] |
 | 2023-05-22 | Chain-of-Knowledge [3] |
@@ -121,7 +121,7 @@ Dates are the first arXiv submission (v1) of each paper and the commit dates of 
 | 2024-05-28 | Symbolic Chain-of-Thought [8] |
 | 2025-02-25 | Chain of Draft [10] |
 
-Chain-of-Symbol [6] is concurrent work, submitted three days before the first ToK release. The other entries under "later work" follow ToK by two to twenty-one months. They are independent of this repository and use different notations and tasks; the timeline establishes ordering, not influence or validation.
+Chain-of-Symbol [6] is concurrent work: its v1 was submitted on 2023-05-17 15:07 UTC, and the first commit of this repository is dated 2023-05-20 12:22 UTC, just under three days later. The original README carried the date 19.05.2023 in its heading, which predates the first commit by a day and cannot be verified from the git history. The other entries under "later work" follow ToK by two to twenty-one months. They are independent of this repository and use different notations and tasks; the timeline establishes ordering, not influence or validation.
 
 ## Limitations
 
