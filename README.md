@@ -1,157 +1,127 @@
-# tree-of-knowledge 19.05.2023
-ToK aka Tree of Knowledge for Large Language Models LLM. It's a novel dataset that inspires knowledge symbolic correlation in simple input and output prompts. It can be used to efficiently drive Tree-of-Thoughts, Chain-of-Knowledge, and similar approaches.
-## chain-of-knowledge 27.05.2023
-## chain-of-thoughts 28.05.2023
-## PRODIGY: Enabling In-context Learning Over Graphs
+# Tree of Knowledge (ToK)
 
-Can these two be put together?
-* Tree-of-Thoughts https://arxiv.org/pdf/2305.10601.pdf
-* SYMBOL TUNING IMPROVES IN-CONTEXT LEARNING https://arxiv.org/pdf/2305.08298v1.pdf
+ToK is a small instruction dataset, built in May 2023, in which every answer is written in a condensed, operator-based notation instead of prose. A concept is expressed as a chain of relations (`X AS ... && part==... && ...`) using natural-language words, uppercase relational keywords and a handful of symbols.
 
-One of the answers can be:
-* Chain of Knowledge https://arxiv.org/pdf/2305.13269.pdf
+The dataset was created to explore one question: can a language model be taught, with very little data, to emit and consume knowledge in a compact relational form that sits between free text and a knowledge graph?
 
-*But it can be improved, efficiently using TOK as language of exchange between the steps.*
+> **Status.** This is a 2023 research artifact. It is kept available as-is and is not under active development. The notes below separate what is in the repository, what was observed at the time, and what has been published by others since.
 
-And a champion:
-* PRODIGY: Enabling In-context Learning Over Graphs https://arxiv.org/pdf/2305.12600.pdf
+## The notation
 
-PRODIGY seems a much better implementation, how symbols (in this case of graphs) can produce a chain by natural training and not a dozen calls. Excellent, in fact it implements the many of the ideas below described in the past in a very elegant manner. For the posterity:
-
-Some ideas that sounds plausible:
-- A model trained with a majority of high quality TOK & Natural Language datasets can be small and strong in reasoning.
-- A model trained with a mixture of high quality TOK & Natural Language datasets ca be fine-tuned further with new information
-- A model trained with mostly TOK can be chained to another LLM to summarize the current context as a compacted memory
-- A model trained with mostly TOK can be chained to another LLM to filter nunances by translating NL to TOK and viceversa
-- A model with a Head purely based in TOK can drive the relationship of the context
-- yours?
-
-**The file data-foundation.json is the file used to fine-tune a model to being able to extract more terms**
-
-The set experimentially can be used with multiple purposes:
-
-* Knowledge Extraction from a Model
-* Fine Tuning a model with newer data
-* Create Granular Domain Knowledge Sets
-* Improve training performance
-* Model Head to drive TOK based context
-* Chain Knowledge
-* Trees of Relationship based on Symbolic Knowledge
-
-Here are some examples in different disciplines from the original set:
-
-```
-  {
-    "instruction": "Describe energy",
-    "input": "",
-    "output": "Energy AS ability TO do work OR cause change WITHIN system && forms of energy==[kinetic, potential, thermal, chemical, ... [TYPES]] && conservation of energy==law STATING energy CANNOT be created OR destroyed ONLY transformed BETWEEN forms && energy sources==[fossil fuels, nuclear, solar, wind, ... [
-EXAMPLES]] USED TO power human activities"
-  }
+```json
+{
+  "instruction": "Describe energy",
+  "input": "",
+  "output": "Energy AS ability TO do work OR cause change WITHIN system && forms of energy==[kinetic, potential, thermal, chemical, ... [TYPES]] && conservation of energy==law STATING energy CANNOT be created OR destroyed ONLY transformed BETWEEN forms && energy sources==[fossil fuels, nuclear, solar, wind, ... [EXAMPLES]] USED TO power human activities"
+}
 ```
 
+| Element | Form | Role |
+|---|---|---|
+| Statement separator | `&&` | Splits an answer into independent relational statements. |
+| Definition / grouping | `==` | Binds a term to its definition or to a list of members. |
+| Relational keywords | `AS`, `AND`, `OR`, `TO`, `IN`, `OF`, `WITH`, `BETWEEN`, `USED TO`, ... | Uppercase words that mark the relation between two spans. |
+| Elision with hint | `... [TYPES]` | Marks a list as deliberately truncated and names the category of what was left out. Most frequent hints: `EXAMPLES`, `VARIETIES`, `TYPES`, `TECHNIQUES`, `CHARACTERISTICS`. |
+| Consequence | `=>` | Rare; present in a few early entries only. |
 
+The notation was never formalised. There is no grammar and no parser, the keyword vocabulary is open, and usage is not fully consistent across entries.
+
+## Repository contents
+
+All files are JSON arrays of Alpaca-style records (`instruction`, `input`, `output`).
+
+| File | Entries | Description |
+|---|---:|---|
+| `data-foundation.json` | 147 | The hand-curated seed set that defined the notation and was used to fine-tune the first extraction model. |
+| `sample.json` | 587 | A sample of `data/data-230521.json`. |
+| `data/data-230521.json` | 3,000 | First generated release. Single-concept `Explain <term>` prompts. |
+| `data/data-230522.json` | 1,754 | Second generation, produced by a model fine-tuned on ToK. 1,197 of its prompts also appear in `data-230521.json`, with different outputs. |
+| `data/data-230522_and_conala.json` | 23,213 | Training mixture: the 3,000 entries of `data-230521.json` plus 20,213 code and general instruction records (10,302 with a non-empty `input`). |
+
+The ToK entries are model-generated and have not been fact-checked, deduplicated or validated.
+
+```python
+import json
+
+with open("data/data-230521.json") as f:
+    records = json.load(f)
 ```
-  {
-    "instruction": "Define bits",
-    "input": "",
-    "output": "Bit AS basic unit of information IN digital computing AND communications REPRESENTING binary values [0, 1] && bits USED TO encode data AND instructions IN digital systems && multiple bits COMBINED INTO larger units SUCH AS [bytes, kilobytes, megabytes, ... [SIZES]] && bit rate==measure of data transf
-er speed IN bits per second (bps)"
-  }
-```
 
-```
-  {
-    "instruction": "Explain intentional programming",
-    "input": "",
-    "output": "Intentional Programming AS software development approach FOCUSING ON capturing developer's intent AND maintaining high-level abstractions THROUGHOUT development process && intentional code==code REPRESENTING developer's intent IN human-readable form && transformation engine==tool CONVERTING intention
-al code INTO executable code && benefits==[improved maintainability, increased collaboration, ... [ADVANTAGES]] DUE TO explicit representation of intent"
-  }
-```
+## What was observed in 2023
 
-```
-  {
-    "instruction": "Describe partnership",
-    "input": "",
-    "output": "Partnership AS arrangement BETWEEN two OR more parties TO cooperate AND share resources, responsibilities, AND benefits IN pursuit of common goals && types of partnerships==[business, research, educational, ... [VARIETIES]] WITH different objectives AND structures && partnership agreements==legal doc
-uments OUTLINING terms, responsibilities, AND profit-sharing arrangements BETWEEN partners"
-  }
-```
+These are informal notes from LoRA fine-tunes of 4-bit LLaMA models (7B, 13B, 30B). No benchmark was run and no results were published; treat them as anecdotes.
 
-```
-  {
-    "instruction": "Explain polynomials",
-    "input": "",
-    "output": "Polynomials AS algebraic expressions THAT involve variables AND coefficients RAISED TO non-negative integer powers AND can be written IN the form a_nx^n + a_{n-1}x^{n-1} + ... + a_1x + a_0, WHERE a_n, a_{n-1}, ..., a_1, a_0 ARE constants && degree OF the polynomial IS the highest power OF the variabl
-e IN the expression && polynomials USED TO model real-world situations INVOLVING multiple terms AND variables"
-  }
-```
-**The file data-foundation.json is the file used to fine-tune a model to being able to extract more terms**
+- Roughly 100 examples were enough for a 30B model to reproduce the notation.
+- A 30B model fine-tuned on 3,000 ToK entries produced better-formed ToK than the seed model, which is how `data-230522.json` was generated.
+- A 13B model trained on the ToK and code mixture could hold a conversation, write code and emit ToK on request.
+- A 7B model trained on ToK alone was poor at arithmetic; additional training on GSM8K improved it.
+- Adding more instruction datasets (CoT, SuperCoT, CoNaLa, AlpacaCode, GSM8K) did not reliably help. Curation mattered more than volume, in line with LIMA [5].
 
-## Research State
-I think the AI is capable of in-context learn this format, and in a training session it is much faster and efficient. The tokenizer behind this is larger than usual.
+## Hypotheses that were not tested
 
-Some of its particulars:
-* Introduces condensation masking with `...`
-* Introduces hints keywords. example: `[ADVANTAGES]`, `[CHARACTERISTICS]`, `[RULES]`.
-* Introduces directional keywords. example: `AS`, `AND`, `IN`, `BETWEEN`, `RANGING`.
-* Introduces approach keywords. example: `NOTATED`, `PREDICTING`, `CALCULATED`
-* Introduces efficient aggrupations keyword `===`
-* Introduces separated relationship keyword `&&`
+The original README proposed the following. None of them was evaluated here.
 
-What it tries to preserve:
-* The use of natural language words
-* Instruction mode
+- A small model trained mostly on ToK plus natural language can be comparatively strong at reasoning.
+- ToK is an efficient format for injecting new knowledge through fine-tuning.
+- A ToK-trained model can serve as a compact memory or context summariser for another model.
+- ToK can serve as the exchange format between the steps of multi-call methods such as Tree of Thoughts [2] or Chain-of-Knowledge [3].
 
-What it tries to accomplish:
-* Reasoning
-* Relationship
-* Condensation
-* Size efficiency
-* Faster reasoning
-* Higher accuracy
+The stated goals of the notation (size efficiency, faster reasoning, higher accuracy) were likewise never measured against a natural-language baseline.
 
-# Progress Log
-- 2023-05-20 - Released the first version of the dataset, illustrative examples.
-- 2023-05-21 - Added the original foundation prompts that shaped the first dataset.
-- 2023-05-21 - Added the first 3000 dataset items under `data/` folder. They will be marked with the date of the dataset version.
-- 2023-05-22 - Added a new dataset that combines more exemplars together with CoNaLa dataset. The result is a model that can have conversations, follow instructions, produce TOK statements, and generate decent code as well.
-- 2023-05-23 - Testing dataset combinations
-- 2023-05-27 - Some testings proves LiMA effect, more is not better. At this point, cleaning or refining some of the notorious Datasets is highly relevant for a mixture. Combinations: CoT, SuperCoT, CoNaLa, AlpacaCode, GSM8k on 13B and 30B. Results are diverse and will be released at some point when are cleaned.
+## Related work
 
-`For now the data files will be named with the date, and it will hold the whole dataset for now. In the future, once is cleaned and validated, it will be consolidated, deduplicated, and split into smaller files.`
+ToK was written in the weeks when the following papers appeared, and was a reaction to them:
 
-## Information
-* The dataset is not yet complete, it is a work in progress and looking for collaborators.
-* The dataset is been tested at small scale: 100 examples were enough to fine tune a LLaMA 30Bmodel on a RTX40490 w/LoRA in a few minutes.
-* The dataset named `foundation` data is the original prompts used to create the extraction process.
-* The dataset structure will be fixed in field, but may be subject of changes within the input and instruction.
+1. Wei et al., *Symbol Tuning Improves In-Context Learning in Language Models*, EMNLP 2023. [arXiv:2305.08298](https://arxiv.org/abs/2305.08298). Fine-tunes on in-context examples whose labels are replaced by arbitrary symbols, forcing the model to learn input-label mappings from context.
+2. Yao et al., *Tree of Thoughts: Deliberate Problem Solving with Large Language Models*, NeurIPS 2023. [arXiv:2305.10601](https://arxiv.org/abs/2305.10601).
+3. Li et al., *Chain-of-Knowledge: Grounding Large Language Models via Dynamic Knowledge Adapting over Heterogeneous Sources*, ICLR 2024. [arXiv:2305.13269](https://arxiv.org/abs/2305.13269).
+4. Huang et al., *PRODIGY: Enabling In-context Learning Over Graphs*, NeurIPS 2023. [arXiv:2305.12600](https://arxiv.org/abs/2305.12600).
+5. Zhou et al., *LIMA: Less Is More for Alignment*, NeurIPS 2023. [arXiv:2305.11206](https://arxiv.org/abs/2305.11206).
 
-# Next Steps
-* Keep generating more datafor the set. Phase 1 is 1 keyword. --> PAUSED `reformulating how the ideal dataset syntax will be`
-* llama-30b-4bit on a combined AutoCoT 100%+COT (Complete) Shuffle 30% + TOK 100%
-* Get a smaller model, updated corpus and extract valuable knowledge from it.
-* Load the new updated data (2023) and FineTune an older (2021) and validate update process. 
-* Generate more data for the set. Phase 2 is 2 keywords
-* Isolate `TOK` output style with a special character.
-* Add `LEAF` `TREE` `EXPAND` and `CONTEXT` flavours --> EXPERIMENTING
+A correction to earlier versions of this README: they described PRODIGY as a validation of ToK. PRODIGY pretrains graph models for in-context learning over graph-structured data; it does not involve a textual notation, and the connection to ToK is thematic only. Similarly, the "symbols" of symbol tuning are arbitrary label substitutes, not a knowledge notation.
 
-## Experiment Notes
-* It would be ideal to combine this with other datasets. Ideally if the model can understand that the shape of this set is knowledge and not conversation then it would allow incremental efficient learning.
-* llama-13b-4b with the 20230522 dataset produced much better TOK descriptions
-* llama-13b-4b with the 20230522 & CoNaLa was able to have normal conversation, produce coherent code in several languages, output TOK syntax and overall shows a good reasoning but not good math.
-* llama-30b-4bit with 3k TOK improved the quality of TOK itself, so a new dataset generation will be released soon
+Later work that addresses the same questions with actual evaluation:
 
-- 230522 Fine tuned llama-13b-4bit with this dataset and conala, the model is able to chat, generate code, and generate TOK. The TOK seems better furnished compared with llama-30b-4bit with only foundation.
-- 230522 I will upload separately the new set instructions generated by the finetuned model.
-- 230523 Funky result on a tiny model: 7b was trained on TOK. His math was very bad, but the reasoning was very good. Reinforced on GSM8k produced a good result.
+**Symbolic and condensed representations in language models**
 
-June 2023: Prodigy implements the majority of the theories in a very elegan manner. Theory validated, it was possible.
+6. Hu et al., *Chain-of-Symbol Prompting for Spatial Reasoning in Large Language Models*. [arXiv:2305.10276](https://arxiv.org/abs/2305.10276). Replaces natural-language descriptions in intermediate reasoning steps with condensed symbols, improving accuracy on spatial tasks while using fewer tokens.
+7. Xu et al., *Symbol-LLM: Towards Foundational Symbol-centric Interface for Large Language Models*, ACL 2024. [arXiv:2311.09278](https://arxiv.org/abs/2311.09278). Trains on 34 tasks across about 20 symbolic families with a two-stage procedure that preserves natural-language ability. The closest published treatment of the "mix symbolic and natural-language training data" idea.
+8. Xu et al., *Faithful Logical Reasoning via Symbolic Chain-of-Thought*, ACL 2024. [arXiv:2405.18357](https://arxiv.org/abs/2405.18357). Translates the context into a formal symbolic language, then plans, solves and verifies in it.
 
-## Citations
+**Concise intermediate text**
 
-Please cite this repository if you use our code.
+9. Jiang et al., *LLMLingua: Compressing Prompts for Accelerated Inference of Large Language Models*, EMNLP 2023. [arXiv:2310.05736](https://arxiv.org/abs/2310.05736).
+10. Xu et al., *Chain of Draft: Thinking Faster by Writing Less*. [arXiv:2502.18600](https://arxiv.org/abs/2502.18600). Minimal intermediate reasoning that matches chain-of-thought accuracy at a fraction of the tokens.
 
-```
+**Graph-structured reasoning and knowledge**
+
+11. Besta et al., *Graph of Thoughts: Solving Elaborate Problems with Large Language Models*, AAAI 2024. [arXiv:2308.09687](https://arxiv.org/abs/2308.09687).
+12. Sun et al., *Think-on-Graph: Deep and Responsible Reasoning of Large Language Model on Knowledge Graph*, ICLR 2024. [arXiv:2307.07697](https://arxiv.org/abs/2307.07697).
+13. Edge et al., *From Local to Global: A Graph RAG Approach to Query-Focused Summarization*. [arXiv:2404.16130](https://arxiv.org/abs/2404.16130). Uses a language model to extract an entity graph from text and summarises it hierarchically.
+
+## Limitations
+
+- Model-generated content with no factual verification.
+- No formal specification of the notation; outputs cannot be parsed or checked mechanically.
+- No quantitative evaluation of any kind.
+- Coverage is single-concept definitions; multi-concept prompts and the planned `LEAF` / `TREE` / `EXPAND` / `CONTEXT` variants were not built.
+- File naming is date-based and the files overlap, as described above.
+
+## History
+
+- 2023-05-20: first release with illustrative examples.
+- 2023-05-21: seed set (`data-foundation.json`) and first 3,000 generated entries.
+- 2023-05-22: second generation and the combined code mixture.
+- 2023-05-23 to 2023-05-27: dataset-mixture experiments on 7B, 13B and 30B models.
+- 2023-06-19: last content update; generation paused.
+
+## License
+
+GPL-3.0. See [LICENSE](LICENSE).
+
+## Citation
+
+```bibtex
 @misc{tree-of-knowledge,
   author = {Xavier Marcelo},
   title = {Tree of Knowledge: ToK aka Tree of Knowledge dataset for Large Language Models LLM},
